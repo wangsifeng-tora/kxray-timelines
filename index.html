@@ -28,44 +28,34 @@
     main { padding: clamp(42px, 8vh, 90px) 0 54px }
     h1 { font-size: clamp(32px, 4vw, 44px); line-height: 1.16; letter-spacing: -.047em; font-weight: 650 }
     h1:focus { outline: none }
-    .models { margin-top: 32px; display: grid; gap: 22px }
-    .deepseek { --accent: #334fcb; --base: #17286c; --glow: #4a60e6; --tint: #eff3ff; --beam: #a5c7ff }
-    .glm { --accent: #00786d; --base: #083b46; --glow: #007e7b; --tint: #e4f6f2; --beam: #7df4d2 }
-    .model, .destination {
+    .models { margin-top: 38px; display: grid; gap: 36px }
+    .deepseek { --accent: #334fcb; --tint: #eff3ff }
+    .glm { --accent: #00786d; --tint: #e4f6f2 }
+    .build, .destination {
       background: white;
       border: 1px solid var(--line);
       border-radius: 18px;
       box-shadow: 0 3px 9px #1d355408, 0 1px 2px #1d355404;
     }
-    .model { display: grid; grid-template-columns: 38% 1fr }
-    .cover {
-      position: relative;
-      overflow: hidden;
-      min-height: 164px;
-      border-radius: 17px 0 0 17px;
-      margin: -1px 0 -1px -1px;
-      padding: 27px 30px;
-      background: linear-gradient(120deg, var(--base), var(--glow) 120%);
-      color: white;
-    }
-    .cover h2 { position: relative; font-size: clamp(21px, 2.3vw, 26px); line-height: 1.2; letter-spacing: -.035em; font-weight: 600 }
-    .pattern { position: absolute; bottom: 0; width: 100%; left: 0; height: 40%; color: var(--beam) }
+    .cover, .heading h1 { display: flex; align-items: center; gap: 12px }
+    .cover { margin-bottom: 14px }
+    .cover h2 { font-size: 23px; line-height: 1.2; letter-spacing: -.035em; font-weight: 600 }
+    .logo { width: 32px; height: 32px; flex: none }
+    .heading .logo { width: 1.12em; height: 1.12em }
+    .glm .logo { padding: 3px }
     .stage { display: inline-block; padding: 4px 9px; border-radius: 6px; font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0 }
-    .cover .stage { margin-top: 11px; background: #ffffff21; color: white }
-    .destination .stage { margin-left: auto; color: var(--accent); background: var(--tint) }
-    .builds { display: grid; grid-auto-rows: 1fr }
+    .stage { color: var(--accent); background: var(--tint) }
+    .destination .stage { margin-left: auto }
+    .builds { display: grid; gap: 10px }
     .build, .destination { display: flex; align-items: center; gap: 14px; position: relative }
-    .build { padding: 18px 30px; min-height: 82px }
-    .build:first-child { border-top-right-radius: 17px }
-    .build:last-child { border-bottom-right-radius: 17px }
-    .build + .build:before { position: absolute; content: ''; top: 0; left: 30px; right: 30px; height: 1px; background: var(--line) }
+    .build { padding: 16px 24px; min-height: 76px; border-radius: 13px }
     .build strong { font-size: 18px; letter-spacing: -.025em; font-weight: 600 }
     .release { font: 14px ui-monospace, 'SFMono-Regular', Consolas, monospace; color: var(--muted) }
     .variant { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; background: #f1f4f9; padding: 5px 11px; border-radius: 7px; white-space: nowrap }
     .optimized { background: var(--tint); color: var(--accent) }
     .arrow { width: 20px; height: 20px; color: var(--muted); transition: transform .15s }
     .build .arrow { margin-left: 10px }
-    .build:hover, .build:focus-visible { background: #f8faff; color: var(--accent) }
+    .build:hover, .build:focus-visible { border-color: var(--accent); color: var(--accent) }
     :is(.build, .destination):is(:hover, :focus-visible) .arrow { color: var(--accent); transform: translateX(3px) }
     .back { display: inline-flex; gap: 7px; align-items: center; color: var(--muted); font-size: 15px; margin-bottom: 23px }
     .back .arrow { transform: rotate(180deg); width: 17px }
@@ -86,25 +76,23 @@
     .destination:hover, .destination:focus-visible { border-color: var(--accent); color: var(--accent) }
     .symbol { background: var(--tint); color: var(--accent); border-radius: 12px; padding: 13px }
     @media (max-width: 890px) {
-      .cover, .build { padding-inline: 18px }
-      .cover h2 { font-size: 19px }
-      .build { gap: 9px }
+      .build { padding-inline: 18px; gap: 9px }
       .build .arrow { margin-left: 0 }
-      .build + .build:before { left: 20px; right: 20px }
       .destination { padding: 22px }
     }
     @media (max-width: 740px) {
       header nav, main { width: min(100% - 36px, 540px) }
       header nav { height: 56px }
       main { padding-top: 32px }
-      .models { margin-top: 23px; gap: 18px }
-      .model, .destinations { grid-template-columns: 1fr }
-      .cover { min-height: 120px; margin: -1px -1px 0; border-radius: 17px 17px 0 0; padding: 18px 20px }
-      .pattern { height: 32% }
+      .models { margin-top: 26px; gap: 28px }
+      .destinations { grid-template-columns: 1fr }
+      .cover { gap: 8px; margin-bottom: 11px }
+      .cover h2 { font-size: clamp(16px, 4.8vw, 20px) }
+      .logo { width: 26px; height: 26px }
+      .cover .stage { font-size: 12px; padding: 3px 7px }
+      .heading h1 { font-size: clamp(22px, 7vw, 32px); gap: 9px }
       .destination { gap: 10px }
       .build { min-height: 72px; padding: 14px 18px; display: grid; grid-template-columns: 1fr auto auto; column-gap: 12px; row-gap: 1px }
-      .build:first-child { border-radius: 0 }
-      .build:last-child { border-radius: 0 0 17px 17px }
       .build strong { font-size: 16px }
       .release { font-size: 13px }
       .build .release { grid-column: 1 }
@@ -123,6 +111,8 @@
     }
     @media (max-width: 372px) {
       .build { padding-inline: 12px; column-gap: 6px }
+      .cover { gap: 6px }
+      .cover .stage { font-size: 11px; padding-inline: 5px }
       .variant { font-size: 11px }
       .destination { font-size: 16px; padding: 14px 11px; gap: 7px }
       .destination .stage { font-size: 12px; padding-inline: 6px }
@@ -147,9 +137,9 @@
   <main></main>
   <script>
     const models = [
-      { id: 'dsv4.1', name: 'DeepSeek V4.1 Flash', theme: 'deepseek', stage: 'Prefill', engine: 'vLLM', version: '0.35.0',
+      { id: 'dsv4.1', name: 'DeepSeek V4.1 Flash', theme: 'deepseek', logo: 'deepseek', stage: 'Prefill', engine: 'vLLM', version: '0.35.0',
         builds: [''], layers: [0, 1, 2, 3, 14, 20, 24] },
-      { id: 'glm5.3', name: 'GLM-5.3', theme: 'glm', stage: 'Decode', engine: 'SGLang', version: '1.0.0',
+      { id: 'glm5.3', name: 'GLM-5.3', theme: 'glm', logo: 'zai', stage: 'Decode', engine: 'SGLang', version: '1.0.0',
         builds: ['', '20261218'], layers: [1, 6, 7], dense: [1] }
     ];
     const main = document.querySelector('main');
@@ -165,25 +155,12 @@
     const route = (m, date, layer) => `#${m.id}/${build(m, date)}/layer${layer}`;
     const current = active => active ? 'aria-current="page"' : '';
 
-    function pattern(theme) {
-      let bars = '';
-      for (let i = 0; i < 13; i++) {
-        const offset = theme === 'glm' ? 26 * Math.cos(i * .51) : i * 7;
-        let x = offset - 100;
-        for (let j = 0; x < 400; j++) {
-          const width = 7 + ((i * 17 + j * 23) % 37);
-          const opacity = (.12 + .54 * ((i * 5 + j * 7) % 13) / 13) * (i + 4) / 16;
-          bars += `<rect x="${x}" y="${i*8}" width="${width}" height="5" rx="1.5" opacity="${opacity.toFixed(2)}"/>`;
-          x += width + 4;
-        }
-      }
-      return `<svg class="pattern" viewBox="0 0 400 100" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">${bars}</svg>`;
-    }
+    const logo = m => `<img class="logo" src="icons/${m.logo}.svg" alt="">`;
 
     function index() {
       return `<h1 tabindex="-1">Models</h1><div class="models">${models.map(m => `
         <section aria-labelledby="${m.theme}" class="model ${m.theme}">
-          <div class="cover">${pattern(m.theme)}<h2 id="${m.theme}">${m.name}</h2><span class="stage">${m.stage}</span></div>
+          <div class="cover">${logo(m)}<h2 id="${m.theme}">${m.name}</h2><span class="stage">${m.stage}</span></div>
           <div class="builds">${m.builds.map(date => `
             <a class="build" href="${route(m, date, m.layers[0])}" aria-label="${m.name} ${m.engine} v${m.version} ${variant(date)} · ${m.stage}">
               <strong>${m.engine}</strong><span class="release">v${m.version}</span>
@@ -199,7 +176,7 @@
       return `<div class="${m.theme}">
         <a href="#" class="back">${arrow} Models</a>
         <div class="heading">
-          <h1 tabindex="-1">${m.name}</h1>
+          <h1 tabindex="-1">${logo(m)}${m.name}</h1>
           <div class="switch"><span class="release">${m.engine} v${m.version}</span>
             ${m.builds.length === 1 ? '<span class="variant">Stock</span>' : versions}
           </div>
