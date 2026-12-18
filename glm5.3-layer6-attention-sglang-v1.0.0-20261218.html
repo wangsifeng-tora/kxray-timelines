@@ -164,30 +164,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       box-shadow: 0 3px 14px #14203730;
       z-index: 4;
     }
-    details {
-      font-size: 13px;
-      border: 0;
-      background: transparent;
-      margin: 0;
-      padding: 9px 0;
-    }
-    summary {
-      font-weight: 500;
-      color: var(--muted);
-    }
-    details p {
-      max-width: 120ch;
-      margin: 8px 0;
-      color: var(--muted);
-    }
-    table {
-      font-size: 12px;
-      margin: 8px 0;
-    }
-    td:first-child,
-    th:first-child {
-      text-align: left;
-    }
     #caption {
       display: flex;
       justify-content: space-between;
@@ -204,11 +180,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
     .key {
       font-size: 12px;
       color: var(--muted);
-    }
-    #record {
-      white-space: normal;
-      overflow-wrap: anywhere;
-      font-size: 12px;
     }
     @media (max-width: 860px) {
       .panel {
@@ -244,50 +215,11 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
           <span id="time"></span>
         </div>
         <canvas id="axis" aria-label="Operations in time order, in microseconds"></canvas>
-        <div id="scroll" tabindex="0" role="region" aria-label="Wave timeline" aria-describedby="help">
+        <div id="scroll" tabindex="0" role="region" aria-label="Wave timeline">
           <div id="pad"><canvas id="graph"></canvas></div>
         </div>
         <div id="caption" class="caption"><span id="rows"></span><button id="order"></button></div>
       </section>
-      <details>
-        <summary>Measurement &amp; raw records</summary>
-        <p id="proof"></p>
-        <table>
-          <thead>
-            <tr>
-              <th>Run / build</th>
-              <th>Raw µs</th>
-              <th>Probed µs</th>
-              <th>Paired Δ</th>
-              <th>95% upper</th>
-            </tr>
-          </thead>
-          <tbody id="bench"></tbody>
-        </table>
-        <p>
-          40 warmups, 120 randomized raw/probed pairs per run. The last column is a one-sided 95% bound on the paired median. Values above 5% exceed the mHC probe budget. Use raw times, not the widths of probed windows, to compare latency.
-        </p>
-        <p>
-          GLM-5.3 Quark MXFP4-AttnFP8 · 48 verification rows · TP1 · input residual through post-attention normalization. Frozen stock inputs. Independent captures; no clock alignment or stitching. No IPC or collectives.
-        </p>
-        <p>
-          One start/end pair per wave per compiled kernel, including all workgroups. KXray reads
-          s_memrealtime at common body entry after optional argument preload and before each s_endpgm.
-          Fused steps share a window. Spans include probe effects and are not dispatch or
-          instruction-retirement latencies. Placement comes from XCC_ID and HW_ID. Density integrates
-          every wave window; it is not instruction utilization.
-        </p>
-        <p id="help">
-          Scroll to browse rows. Ctrl/⌘ + wheel or +/− scales time and rows together. Zoom out for all
-          256 CUs. Drag to pan. Click an operation to focus, then use [ and ] to step through launches. W
-          switches row order. Double-click or press 0 to reset.
-        </p>
-        <div class="line">
-          <a id="summary" download="glm5.3-layer6-attention-sglang-v1.0.0-20261218.json">Timings &amp; metadata ↓</a
-          ><button id="csv">Export waves</button><span id="csvNote" class="key"></span>
-        </div>
-        <p id="record"></p>
-      </details>
     </div>
   </main>
   <div id="tip"></div>
@@ -421,8 +353,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       ]
         .map(([k, v]) => `<div><small>${k}</small><strong>${v}</strong></div>`)
         .join("");
-      $("proof").textContent =
-        `Run ${r.run} · ${r.arm} · ${number(r.workgroups)} workgroups · ${number(r.waves)} waves · ${number(r.slots)} active slots. Displayed graph replay: ${fixed(r.shown_us)} µs.`;
       clearAnchor();
       focusOp(Number.isInteger(target) && target>=0 && target<ops.length ? target : -1); target=-1;
       $("ui").setAttribute("aria-busy", "false");
@@ -437,19 +367,12 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       clearAnchor();
       const topRow = scrollBox.scrollTop / rowH;
       level = 0;
-      $("record").textContent = o
-        ? `${o.desc} Grid ${o.grid.join(" × ")} · block ${o.block.join(" × ")} · ${o.verified} original ISA instructions verified · ${o.name}`
-        : "";
-      $("csv").textContent = o
-        ? `All ${number(o.waves)} waves · CSV ↓`
-        : `All ${number(r.waves)} waves · CSV ↓`;
       const margin = o ? Math.max(4, (o.end - o.start) * 0.05) : 0;
       show(o ? o.start - margin : 0, o ? o.end - o.start + margin * 2 : r.span);
       baseSpan = span;
       layout();
       const jumpToActive = move && o && !o.active.includes(Math.floor(topRow / 32));
       scrollBox.scrollTop = mode === "wg" ? 0 : (jumpToActive ? o.best * 32 : topRow) * rowH;
-      $("csvNote").textContent = "";
     }
     function show(a, b) {
       span = clamp(b, 12, r.span);
@@ -725,52 +648,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       p.style.left = Math.max(4, Math.min(innerWidth - p.offsetWidth - 6, e.clientX + 12)) + "px";
       p.style.top = Math.max(4, Math.min(innerHeight - p.offsetHeight - 6, e.clientY + 12)) + "px";
     }
-    async function exportRows() {
-      const chosen = sel < 0 ? ops : [ops[sel]],
-        parts = ["arm,op_id,workgroup_x,y,z,wave,xcd,se,hw_cu,simd,slot,begin_tick,end_tick\n"];
-      let chunk = "";
-      const rank = r.arm;
-      $("csv").disabled = true;
-      let n = 0;
-      for (const o of chosen)
-        for (let q = 0; q < o.waves; q++) {
-          if (r.arm !== rank) {
-            $("csvNote").textContent = "Rank changed. Export cancelled.";
-            $("csv").disabled = false;
-            return;
-          }
-          const i = t.byWave[t.bases[o.i] + q],
-            s = t.slots[i];
-          chunk += `${rank},${o.i + 1},${coords(i)},${r.topology[s >> 5]},${(s >> 3) % 4},${s % 8},${tick(start(i))},${tick(end(i))}\n`;
-          if (++n % 32768 === 0) {
-            parts.push(new Blob([chunk]));
-            chunk = "";
-            $("csvNote").textContent = number(n) + " waves";
-            await new Promise((resolve) => setTimeout(resolve, 0));
-          }
-        }
-      const a = document.createElement("a");
-      a.download = `glm5.3-layer6-attention-sglang-v1.0.0-20261218-${chosen.length === 1 ? "op" + (chosen[0].i + 1) : "all"}.csv`;
-      a.href = URL.createObjectURL(new Blob([...parts, chunk], { type: "text/csv" }));
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-      $("csv").disabled = false;
-      $("csvNote").textContent = number(n) + " waves exported";
-    }
     async function load() {
-      $("bench").innerHTML = [
-        ...ranks,
-        ...report.repeats,
-      ]
-        .map(
-          (v) =>
-            `<tr><td>${v.run} / ${v.arm}</td><td>${fixed(v.raw_us)}</td><td>${fixed(v.probe_us)}</td><td>${fixed(v.overhead_pct)}%</td><td>${fixed(v.upper95_pct)}%</td></tr>`,
-        )
-        .join("");
-      $("summary").href = URL.createObjectURL(
-        new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
-      );
-      $("csv").onclick = exportRows;
       $("order").onclick = () =>
         mode === "slot" ? changeMode("wg") : changeMode("slot", (ops[sel]?.best ?? 0) * 32);
       scrollBox.onscroll = () => {
