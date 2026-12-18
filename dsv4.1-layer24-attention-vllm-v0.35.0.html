@@ -17,7 +17,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
 [data-diff-arm="candidate"] rect,[data-phase="diff-candidate"]{stroke:#fff;stroke-width:1;paint-order:stroke fill}
 [data-phase="diff-candidate"]{stroke-width:.4}
 .diffMode .charthead{display:flex;flex-wrap:wrap}.chartheadStart{display:flex;align-items:center;gap:10px}.alignSwitch{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer}.alignSwitch input{appearance:none;width:29px;height:16px;margin:0;border:1px solid #798396;border-radius:10px;background:#e9edf2;cursor:pointer}.alignSwitch input::before{content:'';display:block;width:10px;height:10px;margin:2px;border-radius:50%;background:#525e71}.alignSwitch input:checked{background:var(--blue);border-color:var(--blue)}.alignSwitch input:checked::before{background:#fff;transform:translateX(13px)}.alignSwitch input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-</style></head><body><header><div><strong>KXray</strong><span>Kernel profiler</span></div></header>
+</style></head><body><header><div><a class="back" href="index.html#dsv4.1/vllm-v0.35.0/layer24" aria-label="Back to layer 24" title="Back to layer 24"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><strong>KXray</strong><span>Kernel profiler</span></div></header>
   <style>
     header > div,
     main {
@@ -26,6 +26,19 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
     header > div {
       height: 42px;
     }
+    header .back {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 38px;
+      height: 36px;
+      margin-inline: -8px -10px;
+      border-radius: 7px;
+      color: #d4deef;
+    }
+    header .back svg { width: 22px; height: 22px }
+    header .back:hover, header .back:focus-visible { color: white; background: #ffffff1c }
+    header .back:focus-visible { outline: 2px solid #8caaff }
     header strong {
       font-size: 19px;
     }
