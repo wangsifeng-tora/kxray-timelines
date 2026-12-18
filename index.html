@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Models · KXray Timelines</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #141e33;
+      background: #f6f8fc;
+      --line: #dde3ed;
+      --muted: #55647b;
+      --blue: #2851cd;
+    }
+    * { box-sizing: border-box }
+    body, h1, h2 { margin: 0 }
+    a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent }
+    a:focus-visible { outline: 3px solid #437aff; outline-offset: 3px; z-index: 1 }
+    svg { display: block; flex: none }
+    header { background: #141e32; color: white }
+    header nav, main { width: min(100% - 72px, 1016px); margin: auto }
+    header nav { display: flex; align-items: center; height: 64px }
+    .brand { display: inline-flex; align-items: center; gap: 11px }
+    .brand b { font-size: 20px; letter-spacing: -.8px }
+    .brand span { margin-left: 6px; padding-left: 17px; border-left: 1px solid #425069; color: #d4deef; font-size: 15px }
+    main { padding: clamp(42px, 8vh, 90px) 0 54px }
+    h1 { font-size: clamp(32px, 4vw, 44px); line-height: 1.16; letter-spacing: -.047em; font-weight: 650 }
+    h1:focus { outline: none }
+    .models { margin-top: 32px; display: grid; gap: 22px }
+    .deepseek { --accent: #334fcb; --base: #17286c; --glow: #4a60e6; --tint: #eff3ff; --beam: #a5c7ff }
+    .glm { --accent: #00786d; --base: #083b46; --glow: #007e7b; --tint: #e4f6f2; --beam: #7df4d2 }
+    .model, .destination {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 3px 9px #1d355408, 0 1px 2px #1d355404;
+    }
+    .model { display: grid; grid-template-columns: 38% 1fr }
+    .cover {
+      position: relative;
+      overflow: hidden;
+      min-height: 164px;
+      border-radius: 17px 0 0 17px;
+      margin: -1px 0 -1px -1px;
+      padding: 27px 30px;
+      background: linear-gradient(120deg, var(--base), var(--glow) 120%);
+      color: white;
+    }
+    .cover h2 { position: relative; font-size: clamp(21px, 2.3vw, 26px); line-height: 1.2; letter-spacing: -.035em; font-weight: 600 }
+    .pattern { position: absolute; bottom: 0; width: 100%; left: 0; height: 40%; color: var(--beam) }
+    .stage { display: inline-block; padding: 4px 9px; border-radius: 6px; font: 500 13px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0 }
+    .cover .stage { margin-top: 11px; background: #ffffff21; color: white }
+    .destination .stage { margin-left: auto; color: var(--accent); background: var(--tint) }
+    .builds { display: grid; grid-auto-rows: 1fr }
+    .build, .destination { display: flex; align-items: center; gap: 14px; position: relative }
+    .build { padding: 18px 30px; min-height: 82px }
+    .build:first-child { border-top-right-radius: 17px }
+    .build:last-child { border-bottom-right-radius: 17px }
+    .build + .build:before { position: absolute; content: ''; top: 0; left: 30px; right: 30px; height: 1px; background: var(--line) }
+    .build strong { font-size: 18px; letter-spacing: -.025em; font-weight: 600 }
+    .release { font: 14px ui-monospace, 'SFMono-Regular', Consolas, monospace; color: var(--muted) }
+    .variant { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 500; background: #f1f4f9; padding: 5px 11px; border-radius: 7px; white-space: nowrap }
+    .optimized { background: var(--tint); color: var(--accent) }
+    .arrow { width: 20px; height: 20px; color: var(--muted); transition: transform .15s }
+    .build .arrow { margin-left: 10px }
+    .build:hover, .build:focus-visible { background: #f8faff; color: var(--accent) }
+    :is(.build, .destination):is(:hover, :focus-visible) .arrow { color: var(--accent); transform: translateX(3px) }
+    .back { display: inline-flex; gap: 7px; align-items: center; color: var(--muted); font-size: 15px; margin-bottom: 23px }
+    .back .arrow { transform: rotate(180deg); width: 17px }
+    .back:hover, .back:hover .arrow { color: var(--blue) }
+    .heading, .switch, .layers { display: flex; align-items: center; flex-wrap: wrap }
+    .heading { justify-content: space-between; gap: 18px }
+    .switch { gap: 6px }
+    .switch a, .layers a { border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: white; font-size: 14px; font-weight: 500 }
+    .switch a { padding: 10px 16px }
+    .switch a[aria-current] { color: var(--accent); border-color: var(--accent); background: var(--tint) }
+    .switch a:hover, .layers a:hover { border-color: var(--accent); color: var(--accent) }
+    .layers { margin: 38px 0 24px; gap: 9px; border-top: 1px solid var(--line); padding-top: 28px }
+    .layers a { min-width: 44px; padding: 11px 15px; text-align: center; font-variant-numeric: tabular-nums }
+    .layers a[aria-current] { background: var(--accent); color: white; border-color: var(--accent) }
+    .layers h2 { margin-right: 12px; font-size: 17px; letter-spacing: -.02em; font-weight: 600 }
+    .destinations { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
+    .destination { padding: 28px; font-size: 21px; font-weight: 600; letter-spacing: -.03em }
+    .destination:hover, .destination:focus-visible { border-color: var(--accent); color: var(--accent) }
+    .symbol { background: var(--tint); color: var(--accent); border-radius: 12px; padding: 13px }
+    @media (max-width: 890px) {
+      .cover, .build { padding-inline: 18px }
+      .cover h2 { font-size: 19px }
+      .build { gap: 9px }
+      .build .arrow { margin-left: 0 }
+      .build + .build:before { left: 20px; right: 20px }
+      .destination { padding: 22px }
+    }
+    @media (max-width: 740px) {
+      header nav, main { width: min(100% - 36px, 540px) }
+      header nav { height: 56px }
+      main { padding-top: 32px }
+      .models { margin-top: 23px; gap: 18px }
+      .model, .destinations { grid-template-columns: 1fr }
+      .cover { min-height: 120px; margin: -1px -1px 0; border-radius: 17px 17px 0 0; padding: 18px 20px }
+      .pattern { height: 32% }
+      .destination { gap: 10px }
+      .build { min-height: 72px; padding: 14px 18px; display: grid; grid-template-columns: 1fr auto auto; column-gap: 12px; row-gap: 1px }
+      .build:first-child { border-radius: 0 }
+      .build:last-child { border-radius: 0 0 17px 17px }
+      .build strong { font-size: 16px }
+      .release { font-size: 13px }
+      .build .release { grid-column: 1 }
+      .variant { grid-column: 2; grid-row: 1 / 3; font-size: 12px; padding: 4px 8px }
+      .build .arrow { grid-column: 3; grid-row: 1 / 3 }
+      .layers { margin: 26px 0 20px; padding-top: 19px; gap: 6px }
+      .layers h2 { width: 100%; margin-bottom: 6px }
+      .layers a { padding: 10px 8px; min-width: 40px; flex: 1; max-width: 55px }
+      .destinations { gap: 12px }
+      .destination { padding: 17px; font-size: 18px }
+      .switch a { font-size: 13px; padding: 10px 12px }
+      .symbol { padding: 10px }
+    }
+    @media (max-width: 386px) {
+      .switch:has(a) .release { width: 100%; margin-bottom: 4px }
+    }
+    @media (max-width: 372px) {
+      .build { padding-inline: 12px; column-gap: 6px }
+      .variant { font-size: 11px }
+      .destination { font-size: 16px; padding: 14px 11px; gap: 7px }
+      .destination .stage { font-size: 12px; padding-inline: 6px }
+      .switch a { padding-inline: 8px }
+      .layers a { min-width: 33px }
+    }
+    @media (prefers-reduced-motion: reduce) { .arrow { transition: none } }
+  </style>
+</head>
+<body>
+  <header>
+    <nav aria-label="Home">
+      <a href="#" class="brand">
+        <svg width="29" height="26" viewBox="0 0 29 26" aria-hidden="true" fill="none" stroke-linecap="round" stroke-width="4">
+          <path stroke="#8caaff" d="M3 5h9m6 0h3M3 21h5m6 0h12"/>
+          <path stroke="#50dcce" d="M3 13h3m6 0h14"/>
+        </svg>
+        <b>KXray</b><span>Timelines</span>
+      </a>
+    </nav>
+  </header>
+  <main></main>
+  <script>
+    const models = [
+      { id: 'dsv4.1', name: 'DeepSeek V4.1 Flash', theme: 'deepseek', stage: 'Prefill', engine: 'vLLM', version: '0.35.0',
+        builds: [''], layers: [0, 1, 2, 3, 14, 20, 24] },
+      { id: 'glm5.3', name: 'GLM-5.3', theme: 'glm', stage: 'Decode', engine: 'SGLang', version: '1.0.0',
+        builds: ['', '20261218'], layers: [1, 6, 7], dense: [1] }
+    ];
+    const main = document.querySelector('main');
+    const icon = (path, cls) => `<svg class="${cls}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+    const arrow = icon('M4 12h16m-7-7 7 7-7 7', 'arrow');
+    const segments = {
+      attention: ['Attention', 'M2 6h5m4 0h10M2 12h12m4 0h4M2 18h3m4 0h8'],
+      moe: ['MoE', 'M2 12h4c5 0 4-8 9-8h6M6 12h15M6 12c5 0 4 8 9 8h6'],
+      dense: ['Dense FFN', 'M3 5h18v4H3zM3 15h18v4H3z']
+    };
+    const variant = date => date ? `Optimized · ${date}` : 'Stock';
+    const build = (m, date) => `${m.engine.toLowerCase()}-v${m.version}${date ? '-' + date : ''}`;
+    const route = (m, date, layer) => `#${m.id}/${build(m, date)}/layer${layer}`;
+    const current = active => active ? 'aria-current="page"' : '';
+
+    function pattern(theme) {
+      let bars = '';
+      for (let i = 0; i < 13; i++) {
+        const offset = theme === 'glm' ? 26 * Math.cos(i * .51) : i * 7;
+        let x = offset - 100;
+        for (let j = 0; x < 400; j++) {
+          const width = 7 + ((i * 17 + j * 23) % 37);
+          const opacity = (.12 + .54 * ((i * 5 + j * 7) % 13) / 13) * (i + 4) / 16;
+          bars += `<rect x="${x}" y="${i*8}" width="${width}" height="5" rx="1.5" opacity="${opacity.toFixed(2)}"/>`;
+          x += width + 4;
+        }
+      }
+      return `<svg class="pattern" viewBox="0 0 400 100" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">${bars}</svg>`;
+    }
+
+    function index() {
+      return `<h1 tabindex="-1">Models</h1><div class="models">${models.map(m => `
+        <section aria-labelledby="${m.theme}" class="model ${m.theme}">
+          <div class="cover">${pattern(m.theme)}<h2 id="${m.theme}">${m.name}</h2><span class="stage">${m.stage}</span></div>
+          <div class="builds">${m.builds.map(date => `
+            <a class="build" href="${route(m, date, m.layers[0])}" aria-label="${m.name} ${m.engine} v${m.version} ${variant(date)} · ${m.stage}">
+              <strong>${m.engine}</strong><span class="release">v${m.version}</span>
+              <span class="variant ${date ? 'optimized' : ''}">${variant(date)}</span>${arrow}
+            </a>`).join('')}
+          </div>
+        </section>`).join('')}</div>`;
+    }
+
+    function model(m, date, layer) {
+      const parts = ['attention', m.dense?.includes(layer) ? 'dense' : 'moe'];
+      const versions = m.builds.map(d => `<a href="${route(m, d, layer)}" ${current(d === date)}>${variant(d)}</a>`).join('');
+      return `<div class="${m.theme}">
+        <a href="#" class="back">${arrow} Models</a>
+        <div class="heading">
+          <h1 tabindex="-1">${m.name}</h1>
+          <div class="switch"><span class="release">${m.engine} v${m.version}</span>
+            ${m.builds.length === 1 ? '<span class="variant">Stock</span>' : versions}
+          </div>
+        </div>
+        <nav class="layers" aria-label="Layers"><h2>Layer</h2>${m.layers.map(n => `
+          <a href="${route(m, date, n)}" aria-label="Layer ${n}" ${current(n === layer)}>${n}</a>`).join('')}
+        </nav>
+        <nav class="destinations" aria-label="Layer ${layer} timelines">${parts.map(part => `
+          <a class="destination" href="${m.id}-layer${layer}-${part}-${build(m, date)}.html" aria-label="Layer ${layer} ${segments[part][0]} · ${m.stage}">
+            <span class="symbol">${icon(segments[part][1], 'glyph')}</span>${segments[part][0]}<span class="stage">${m.stage}</span>${arrow}
+          </a>`).join('')}
+        </nav>
+      </div>`;
+    }
+
+    function render() {
+      const [id, key, selected] = location.hash.slice(1).split('/');
+      const m = models.find(item => item.id === id);
+      const date = m?.builds.find(d => build(m, d) === key);
+      const layer = m?.layers.find(n => `layer${n}` === selected) ?? m?.layers[0];
+      const home = date === undefined;
+      const focus = document.activeElement.closest('.layers, .switch')?.className;
+      main.innerHTML = home ? index() : model(m, date, layer);
+      document.title = (home ? 'Models' : `${m.name} · ${variant(date)} · Layer ${layer}`) + ' · KXray Timelines';
+      if (focus && !home) main.querySelector(`.${focus} [aria-current]`)?.focus({preventScroll: true});
+      else {
+        main.querySelector('h1').focus({preventScroll:true});
+        scrollTo(0, 0);
+      }
+    }
+    addEventListener('hashchange', render);
+    render();
+  </script>
+</body>
+</html>
