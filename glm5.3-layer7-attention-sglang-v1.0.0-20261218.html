@@ -125,7 +125,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       outline-offset: 1px;
     }
     #scroll {
-      height: max(320px, calc(100dvh - 390px));
+      height: max(320px, calc(100dvh - 284px));
       border-block: 1px solid var(--line);
       overflow-y: scroll;
       overflow-anchor: none;
@@ -238,10 +238,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
     <div id="err" role="status">Loading timeline…</div>
     <div id="ui" aria-busy="true">
       <div id="stats"></div>
-      <p style="margin:0 0 8px;color:var(--muted);font-size:13px">48 verification rows · TP1 · input residual through post-attention normalization. No inter-GPU communication.</p>
-      <section class="panel" style="padding:12px 16px"><b>Kernel windows</b> · probed wave spans · unprobed median at right
-        <div id="compare"></div><small id="context">Select a band to inspect that kernel. Each replay starts at its first observed wave.</small>
-      </section>
       <section class="panel">
         <div class="charthead">
           <h2>Wave execution<span id="scope"></span></h2>
@@ -302,25 +298,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       traces = [],
       scrollBox = $("scroll");
     const colors = ["#4268c7", "#b37427", "#147e73", "#8159b3", "#64799d", "#b74768", "#2577aa", "#a45624"];
-    function compare() {
-      const max = Math.max(...ranks.map(v=>v.span*1000/v.khz));
-      ranks.forEach((v,j)=>{
-        const row=document.createElement('div');
-        row.style.cssText='display:grid;grid-template-columns:85px 1fr 90px;align-items:center;gap:8px;margin:10px 0;font-size:13px';
-        row.innerHTML=`<b>${v.arm}</b><div style="position:relative;background:#eef1f5;height:${v.lanes*24}px"></div><b>${fixed(v.raw_us)} µs</b>`;
-        $('compare').append(row);
-        for(const o of v.ops){
-          const b=document.createElement('button'),pct=100000/v.khz/max;
-          b.style.cssText=`padding:0;position:absolute;top:${o.lane*24}px;left:${o.start*pct}%;width:${(o.end-o.start)*pct}%;min-width:1px;height:23px;background:${shade(o)};color:white;border:0;border-radius:1px;overflow:hidden;white-space:nowrap;font:12px sans-serif`;
-          b.textContent=(o.end-o.start)*pct>8?o.label:'';
-          b.title=`${v.arm} · ${o.i+1} · ${o.label} · ${fixed((o.end-o.start)*1000/v.khz)} µs`;
-          b.setAttribute('aria-label',b.title);
-          b.onmouseenter=()=>{$('context').textContent=b.title};
-          b.onclick=()=>focusOp(o.i);
-          row.children[1].append(b);
-        }
-      });
-    }
     let target=Number(new URLSearchParams(location.search).get('op') ?? -1);
     const number = (n) => n.toLocaleString("en-US"),
       fixed = (n) => n.toFixed(2),
@@ -437,10 +414,10 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       ops = r.ops;
       ({ off, data } = t);
       $("stats").innerHTML = [
-        [r.arm + " · wave span", us(r.span) + " µs"],
+        ["Wave span", us(r.span) + " µs"],
         ["All workgroups", number(r.workgroups)],
         ["Waves", number(r.waves)],
-        ["Overhead", fixed(r.overhead_pct) + "%"],
+        ["Overhead", (r.overhead_pct > 0 ? "+" : "") + fixed(r.overhead_pct) + "%"],
       ]
         .map(([k, v]) => `<div><small>${k}</small><strong>${v}</strong></div>`)
         .join("");
@@ -790,7 +767,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
             `<tr><td>${v.run} / ${v.arm}</td><td>${fixed(v.raw_us)}</td><td>${fixed(v.probe_us)}</td><td>${fixed(v.overhead_pct)}%</td><td>${fixed(v.upper95_pct)}%</td></tr>`,
         )
         .join("");
-      compare();
       $("summary").href = URL.createObjectURL(
         new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
       );
