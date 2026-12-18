@@ -124,15 +124,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       color: white;
       border-color: #234dbb;
     }
-    #order {
-      background: none;
-      border: none;
-      padding: 0;
-      color: #254da9;
-    }
-    #order:hover {
-      text-decoration: underline;
-    }
     #scroll:focus-visible {
       outline: 1px solid #94a8de;
       outline-offset: 1px;
@@ -231,7 +222,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         <div id="scroll" tabindex="0" role="region" aria-label="Wave timeline">
           <div id="pad"><canvas id="graph"></canvas></div>
         </div>
-        <div id="caption" class="caption"><span id="rows"></span><button id="order"></button></div>
+        <div id="caption" class="caption"><span id="rows"></span></div>
       </section>
     </div>
   </main>
@@ -256,7 +247,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       lo = 0,
       span = 0,
       sel = -1,
-      mode = "slot",
       rowH = 15,
       baseSpan,
       level = 0,
@@ -299,9 +289,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         for (let i = 0; i < v.waves; i++) bytes[12 * i + b] = planes[base + i];
       }
       if (off[0] || off[8192] !== v.waves) throw Error("Missing slot data");
-      // One inverse index for the complete logical launch order. Retain each wave,
-      // not a representative wave or a sampled set of workgroups.
-      const byWave = new Uint32Array(v.waves),
+      const seen = new Uint8Array(v.waves),
         slots = new Uint16Array(v.waves),
         bases = [];
       let count = 0;
@@ -310,20 +298,19 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         count += o.workgroups * o.wpb;
       }
       if (count !== v.waves) throw Error("Geometry mismatch");
-      byWave.fill(0xffffffff);
       for (let s = 0; s < 8192; s++)
         for (let i = off[s]; i < off[s + 1]; i++) {
           const key = data[3 * i + 2],
             id = key >>> 24,
             q = key & 0xffffff,
             n = bases[id] + q;
-          if (q >= v.ops[id].waves || byWave[n] !== 0xffffffff)
+          if (q >= v.ops[id].waves || seen[n])
             throw Error("Duplicate or invalid WG/wave");
-          byWave[n] = i;
+          seen[n] = 1;
           slots[i] = s;
         }
-      if (byWave.includes(0xffffffff)) throw Error("Missing workgroup wave");
-      return { off, data, byWave, slots, bases };
+      if (seen.includes(0)) throw Error("Missing workgroup wave");
+      return { off, data, slots };
     }
     const requestedRank = () => 0;
     const pending = [];
@@ -385,16 +372,16 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       baseSpan = span;
       layout();
       const jumpToActive = move && o && !o.active.includes(Math.floor(topRow / 32));
-      scrollBox.scrollTop = mode === "wg" ? 0 : (jumpToActive ? o.best * 32 : topRow) * rowH;
+      scrollBox.scrollTop = (jumpToActive ? o.best * 32 : topRow) * rowH;
     }
     function show(a, b) {
       span = clamp(b, 12, r.span);
       lo = clamp(a, 0, r.span - span);
       invalidate();
     }
-    const rowCount = () => (mode === "slot" ? 8192 : (ops[sel]?.waves ?? r.waves));
+    const rowCount = () => 8192;
     const defaultHeight = 15;
-    const minHeight = () => (mode === "slot" ? (H - 1) / 8192 : 2);
+    const minHeight = () => (H - 1) / 8192;
     function clearAnchor() {
       anchor = clipped = null;
     }
@@ -423,7 +410,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
     }
     function layout() {
       H = scrollBox.clientHeight;
-      L = mode === "wg" ? 206 : 126;
+      L = 126;
       // Bound the logical track below browser scroll-height limits.
       rowH = clamp(defaultHeight * 2 ** level, minHeight(), Math.min(96, 26000000 / rowCount()));
       $("pad").style.height = Math.max(H, rowCount() * rowH) + "px";
@@ -431,11 +418,9 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       $("axis").style.width = scrollBox.clientWidth + "px";
       $("axis").style.height = 49 + 23 * ((r.lanes ?? 1) - 1) + "px";
       w = Math.max(1, scrollBox.clientWidth - L - 6);
-      $("order").textContent = mode === "slot" ? "Order by workgroup" : "Order by SIMD slot";
       invalidate();
     }
-    function changeMode(next, slot = 0) {
-      mode = next;
+    function focusSlot(slot) {
       clearAnchor();
       level = 0;
       baseSpan = span;
@@ -444,10 +429,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       hide();
       invalidate();
       scrollBox.focus({ preventScroll: true });
-    }
-    function wgIndex(row) {
-      if (row < 0 || row >= rowCount()) return undefined;
-      return t.byWave[row + (t.bases[sel] ?? 0)];
     }
     function invalidate() {
       if (!frame) frame = requestAnimationFrame(draw);
@@ -471,12 +452,12 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         top = scrollBox.scrollTop,
         first = Math.floor(top / rowH),
         last = Math.min(Math.ceil((top + H) / rowH), rowCount());
-      const dense = mode === "slot" && rowH < 1;
+      const dense = rowH < 1;
       a.fillStyle = "#53617a";
       const axisY = 36 + 23 * ((r.lanes ?? 1) - 1);
       a.fillText("Operation", 5, 12);
       a.fillText(
-        mode === "wg" ? "XCD:CU SIMD:S   Op · WG/wave" : dense ? "XCD:CU" : "XCD:CU SIMD Slot",
+        dense ? "XCD:CU" : "XCD:CU SIMD Slot",
         5,
         axisY,
       );
@@ -517,29 +498,17 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         g.font = "11px ui-monospace,monospace";
         for (let row = first; row < last; row++) {
           const y = row * rowH - top,
-            i = mode === "wg" ? wgIndex(row) : off[row],
-            s = mode === "wg" ? t.slots[i] : row;
-          const j = mode === "wg" ? i + 1 : off[row + 1];
+            i = off[row], s = row, j = off[row + 1];
           g.fillStyle = "#46536b";
           const mid = y + rowH / 2;
-          if (mode === "wg") {
-            const o = op(i);
-            if (rowH >= 11 || row % Math.ceil(13 / rowH) === 0)
-              g.fillText(
-                `${cue(s)}    ${(s >> 3) % 4}:${s % 8}     ${pad(o.i + 1)} · ${Math.floor(wave(i) / o.wpb)}/${wave(i) % o.wpb}`,
-                5,
-                mid,
-              );
-          } else {
-            const labelY = Math.max(mid, y + 6);
-            if (row % 32 === 0 || row === first) g.fillText(cue(s), 5, labelY);
-            if (rowH >= 2 && (row % 8 === 0 || row === first))
-              g.fillText(String((s >> 3) % 4), 62, labelY);
-            if (rowH >= 11) g.fillText(String(s % 8), 94, mid);
-            if (row % 8 === 0) {
-              g.fillStyle = row % 32 ? "#edf0f6" : "#c9d3e4";
-              g.fillRect(row % 32 ? 52 : 0, y, L + w, 1);
-            }
+          const labelY = Math.max(mid, y + 6);
+          if (row % 32 === 0 || row === first) g.fillText(cue(s), 5, labelY);
+          if (rowH >= 2 && (row % 8 === 0 || row === first))
+            g.fillText(String((s >> 3) % 4), 62, labelY);
+          if (rowH >= 11) g.fillText(String(s % 8), 94, mid);
+          if (row % 8 === 0) {
+            g.fillStyle = row % 32 ? "#edf0f6" : "#c9d3e4";
+            g.fillRect(row % 32 ? 52 : 0, y, L + w, 1);
           }
           for (let k = i; k < j; k++) {
             if (end(k) <= lo) continue;
@@ -552,7 +521,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
             const gap = Math.min(1, rowH * 0.08);
             g.fillRect(left, y + gap, Math.max(0.7, q - 0.45), rowH - 2 * gap);
             g.globalAlpha = 1;
-            if (mode === "slot" && q > 65 && rowH >= 11) {
+            if (q > 65 && rowH >= 11) {
               g.fillStyle = "white";
               g.fillText(`${Math.floor(wave(k) / o.wpb)}/${wave(k) % o.wpb}`, left + 3, mid);
             }
@@ -560,7 +529,7 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         }
       }
       $("rows").textContent =
-        `${mode === "wg" ? "Waves" : "Slots"} ${number(first + 1)}–${number(last)} / ${number(rowCount())}${dense ? " · CU density" : ""}`;
+        `Slots ${number(first + 1)}–${number(last)} / ${number(rowCount())}${dense ? " · CU density" : ""}`;
       $("time").textContent = `${us(lo)} – ${us(lo + span)} µs`;
     }
     // Integrate every interval over its pixel footprint. A difference array avoids
@@ -621,13 +590,9 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         return { o: ops.find((o) => (o.lane ?? 0) === lane && o.start <= tm && o.end > tm) };
       }
       if (row >= rowCount()) return {};
-      if (mode === "slot" && rowH < 1) {
+      if (rowH < 1) {
         const active = ops.filter((o) => o.start <= tm && o.end > tm);
         return { cu: row >> 5, o: active.length === 1 ? active[0] : undefined };
-      }
-      if (mode === "wg") {
-        const i = wgIndex(row);
-        return i === undefined || tm < start(i) || tm >= end(i) ? {} : { i, o: op(i) };
       }
       let a = off[row],
         b = off[row + 1];
@@ -662,8 +627,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
       p.style.top = Math.max(4, Math.min(innerHeight - p.offsetHeight - 6, e.clientY + 12)) + "px";
     }
     async function load() {
-      $("order").onclick = () =>
-        mode === "slot" ? changeMode("wg") : changeMode("slot", (ops[sel]?.best ?? 0) * 32);
       scrollBox.onscroll = () => {
         if (scrollBox.scrollTop !== zoomTop) clearAnchor();
         zoomTop = null;
@@ -675,7 +638,6 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
         if (e.key === "+" || e.key === "=") zoom(1);
         else if (e.key === "-") zoom(-1);
         else if (e.key === "0" || e.key === "Escape") focusOp(-1);
-        else if (e.key.toLowerCase() === "w") $("order").click();
         else if (e.key === "[" || e.key === "]")
           focusOp(
             sel < 0
@@ -705,16 +667,13 @@ g[data-prefetch-interval][data-interval-highlight]>line,line[data-progress-marke
           const moved = !drag || Math.abs(e.clientX - drag.x) > 4 || e.detail > 1;
           drag = null;
           if (moved) return;
-          const { i, o, cu } = hit(e);
+          const { o, cu } = hit(e);
           if (cu !== undefined) {
-            changeMode("slot", cu * 32);
+            focusSlot(cu * 32);
             return;
           }
           if (!o) return;
-          if (i !== undefined && mode === "wg") {
-            changeMode("slot", t.slots[i] & ~31);
-            focusOp(o.i, false);
-          } else focusOp(o.i);
+          focusOp(o.i);
         };
         el.ondblclick = () => focusOp(-1);
         el.addEventListener(
