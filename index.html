@@ -31,6 +31,9 @@
     .models { margin-top: 38px; display: grid; gap: 36px }
     .deepseek { --accent: #334fcb; --tint: #eff3ff }
     .glm { --accent: #00786d; --tint: #e4f6f2 }
+    .kimi { --accent: #145dac; --tint: #e7f2ff }
+    .scope { color: var(--muted); font-size: 15px; margin: 0 0 20px }
+    .scope strong { color: #141e33 }
     .build, .destination {
       background: white;
       border: 1px solid var(--line);
@@ -137,10 +140,13 @@
   <main></main>
   <script>
     const models = [
-      { id: 'dsv4.1', name: 'DeepSeek V4.1 Flash', theme: 'deepseek', logo: 'deepseek', stage: 'Prefill', engine: 'vLLM', version: '0.35.0',
-        builds: [''], layers: [0, 1, 2, 3, 14, 20, 24] },
-      { id: 'glm5.3', name: 'GLM-5.3', theme: 'glm', logo: 'zai', stage: 'Decode', engine: 'SGLang', version: '1.0.0',
-        builds: ['', '20261218'], layers: [1, 6, 7], dense: [1] }
+      { id: 'dsv4.1', name: 'DeepSeek V4.1 Flash', theme: 'deepseek', logo: 'deepseek', stage: 'Prefill',
+        builds: [{engine: 'vLLM', version: '0.35.0'}], layers: [0, 1, 2, 3, 14, 20, 24] },
+      { id: 'glm5.3', name: 'GLM-5.3', theme: 'glm', logo: 'zai', stage: 'Decode',
+        builds: [{engine: 'SGLang', version: '1.0.0'}, {engine: 'SGLang', version: '1.0.0', date: '20261218'}], layers: [1, 6, 7], dense: [1] },
+      { id: 'kimi-k3', name: 'Kimi K3', theme: 'kimi', logo: 'kimi', stage: 'Prefill & Decode',
+        builds: [{engine: 'SGLang', version: '1.0.1'}, {engine: 'vLLM', version: '0.36.0'}],
+        layers: [0, 1, 3, 12], paths: {0: 'KDA + dense FFN', 1: 'KDA + MoE', 3: 'MLA + MoE', 12: 'KDA + MoE · residual bank write'} }
     ];
     const main = document.querySelector('main');
     const icon = (path, cls) => `<svg class="${cls}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
@@ -148,11 +154,14 @@
     const segments = {
       attention: ['Attention', 'M2 6h5m4 0h10M2 12h12m4 0h4M2 18h3m4 0h8'],
       moe: ['MoE', 'M2 12h4c5 0 4-8 9-8h6M6 12h15M6 12c5 0 4 8 9 8h6'],
-      dense: ['Dense FFN', 'M3 5h18v4H3zM3 15h18v4H3z']
+      dense: ['Dense FFN', 'M3 5h18v4H3zM3 15h18v4H3z'],
+      prefill: ['Prefill', 'M3 5h18M3 12h18M3 19h18'],
+      decode: ['Decode', 'M3 5h6M8 12h6M13 19h6']
     };
-    const variant = date => date ? `Optimized · ${date}` : 'Stock';
-    const build = (m, date) => `${m.engine.toLowerCase()}-v${m.version}${date ? '-' + date : ''}`;
-    const route = (m, date, layer) => `#${m.id}/${build(m, date)}/layer${layer}`;
+    const variant = (m, b) => m.paths ? 'Dummy weights' : b.date ? `Optimized · ${b.date}` : 'Stock';
+    const release = b => `${b.engine} v${b.version}`;
+    const build = b => `${b.engine.toLowerCase()}-v${b.version}${b.date ? '-' + b.date : ''}`;
+    const route = (m, b, layer) => `#${m.id}/${build(b)}/layer${layer}`;
     const current = active => active ? 'aria-current="page"' : '';
 
     const logo = m => `<img class="logo" src="icons/${m.logo}.svg" alt="">`;
@@ -161,32 +170,33 @@
       return `<h1 tabindex="-1">Models</h1><div class="models">${models.map(m => `
         <section aria-labelledby="${m.theme}" class="model ${m.theme}">
           <div class="cover">${logo(m)}<h2 id="${m.theme}">${m.name}</h2><span class="stage">${m.stage}</span></div>
-          <div class="builds">${m.builds.map(date => `
-            <a class="build" href="${route(m, date, m.layers[0])}" aria-label="${m.name} ${m.engine} v${m.version} ${variant(date)} · ${m.stage}">
-              <strong>${m.engine}</strong><span class="release">v${m.version}</span>
-              <span class="variant ${date ? 'optimized' : ''}">${variant(date)}</span>${arrow}
+          <div class="builds">${m.builds.map(b => `
+            <a class="build" href="${route(m, b, m.layers[0])}" aria-label="${m.name} ${release(b)} ${variant(m, b)} · ${m.stage}">
+              <strong>${b.engine}</strong><span class="release">v${b.version}</span>
+              <span class="variant ${b.date ? 'optimized' : ''}">${variant(m, b)}</span>${arrow}
             </a>`).join('')}
           </div>
         </section>`).join('')}</div>`;
     }
 
-    function model(m, date, layer) {
-      const parts = ['attention', m.dense?.includes(layer) ? 'dense' : 'moe'];
-      const versions = m.builds.map(d => `<a href="${route(m, d, layer)}" ${current(d === date)}>${variant(d)}</a>`).join('');
+    function model(m, selected, layer) {
+      const parts = m.paths ? ['prefill', 'decode'] : ['attention', m.dense?.includes(layer) ? 'dense' : 'moe'];
+      const versions = m.builds.map(b => `<a href="${route(m, b, layer)}" ${current(b === selected)}>${m.paths ? release(b) : variant(m, b)}</a>`).join('');
       return `<div class="${m.theme}">
         <a href="#" class="back">${arrow} Models</a>
         <div class="heading">
           <h1 tabindex="-1">${logo(m)}${m.name}</h1>
-          <div class="switch"><span class="release">${m.engine} v${m.version}</span>
+          <div class="switch"><span class="release">${m.paths ? variant(m, selected) : release(selected)}</span>
             ${m.builds.length === 1 ? '<span class="variant">Stock</span>' : versions}
           </div>
         </div>
         <nav class="layers" aria-label="Layers"><h2>Layer</h2>${m.layers.map(n => `
-          <a href="${route(m, date, n)}" aria-label="Layer ${n}" ${current(n === layer)}>${n}</a>`).join('')}
+          <a href="${route(m, selected, n)}" aria-label="Layer ${n}" ${current(n === layer)}>${n}</a>`).join('')}
         </nav>
+        ${m.paths ? `<p class="scope"><strong>${m.paths[layer]}</strong> · MI355X · TP1 · 13-layer dummy-weight prefix<br>One random 8,192-token prompt. Prefill produces one token. Decode shows the first single-token step of a 1,024-token generation.</p>` : ''}
         <nav class="destinations" aria-label="Layer ${layer} timelines">${parts.map(part => `
-          <a class="destination" href="${m.id}-layer${layer}-${part}-${build(m, date)}.html" aria-label="Layer ${layer} ${segments[part][0]} · ${m.stage}">
-            <span class="symbol">${icon(segments[part][1], 'glyph')}</span>${segments[part][0]}<span class="stage">${m.stage}</span>${arrow}
+          <a class="destination" href="${m.id}-layer${layer}-${part}-${build(selected)}.html" aria-label="Layer ${layer} ${segments[part][0]} · ${m.stage}">
+            <span class="symbol">${icon(segments[part][1], 'glyph')}</span>${segments[part][0]}<span class="stage">${m.paths ? (part === 'prefill' ? '8K / 1' : '8K / 1K') : m.stage}</span>${arrow}
           </a>`).join('')}
         </nav>
       </div>`;
@@ -195,12 +205,12 @@
     function render() {
       const [id, key, selected] = location.hash.slice(1).split('/');
       const m = models.find(item => item.id === id);
-      const date = m?.builds.find(d => build(m, d) === key);
+      const version = m?.builds.find(b => build(b) === key);
       const layer = m?.layers.find(n => `layer${n}` === selected) ?? m?.layers[0];
-      const home = date === undefined;
+      const home = version === undefined;
       const focus = document.activeElement.closest('.layers, .switch')?.className;
-      main.innerHTML = home ? index() : model(m, date, layer);
-      document.title = (home ? 'Models' : `${m.name} · ${variant(date)} · Layer ${layer}`) + ' · KXray Timelines';
+      main.innerHTML = home ? index() : model(m, version, layer);
+      document.title = (home ? 'Models' : `${m.name} · ${m.paths ? release(version) : variant(m, version)} · Layer ${layer}`) + ' · KXray Timelines';
       if (focus && !home) main.querySelector(`.${focus} [aria-current]`)?.focus({preventScroll: true});
       else {
         main.querySelector('h1').focus({preventScroll:true});
